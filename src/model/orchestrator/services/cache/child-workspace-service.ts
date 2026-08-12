@@ -83,7 +83,7 @@ export class ChildWorkspaceService {
       OrchestratorLogger.log(
         `[ChildWorkspace] Restoring workspace: ${cachedWorkspacePath} -> ${projectPath}`,
       );
-      fs.renameSync(cachedWorkspacePath, projectPath);
+      ChildWorkspaceService.renameOrCopy(cachedWorkspacePath, projectPath);
       OrchestratorLogger.log(`[ChildWorkspace] Workspace restored via atomic move`);
 
       // Restore Library cache separately if configured
@@ -151,7 +151,7 @@ export class ChildWorkspaceService {
       OrchestratorLogger.log(
         `[ChildWorkspace] Saving workspace: ${projectPath} -> ${cachedWorkspacePath}`,
       );
-      fs.renameSync(projectPath, cachedWorkspacePath);
+      ChildWorkspaceService.renameOrCopy(projectPath, cachedWorkspacePath);
       OrchestratorLogger.log(`[ChildWorkspace] Workspace saved via atomic move`);
     } catch (error: any) {
       OrchestratorLogger.logWarning(`[ChildWorkspace] Workspace save failed: ${error.message}`);
@@ -194,7 +194,7 @@ export class ChildWorkspaceService {
         OrchestratorLogger.log(
           `[ChildWorkspace] Restoring ${folder} cache: ${backupPath} -> ${destination}`,
         );
-        fs.renameSync(backupPath, destination);
+        ChildWorkspaceService.renameOrCopy(backupPath, destination);
         OrchestratorLogger.log(`[ChildWorkspace] ${folder} cache restored`);
         restored = true;
       } catch (error: any) {
@@ -246,7 +246,7 @@ export class ChildWorkspaceService {
         OrchestratorLogger.log(
           `[ChildWorkspace] Caching ${folder}: ${folderPath} -> ${backupPath}`,
         );
-        fs.renameSync(folderPath, backupPath);
+        ChildWorkspaceService.renameOrCopy(folderPath, backupPath);
         OrchestratorLogger.log(`[ChildWorkspace] ${folder} cached separately`);
       } catch (error: any) {
         OrchestratorLogger.logWarning(
@@ -408,5 +408,30 @@ export class ChildWorkspaceService {
     const value = bytes / Math.pow(k, index);
 
     return `${value.toFixed(2)} ${units[index]}`;
+  }
+
+  /**
+   * Move a directory via atomic rename, falling back to a recursive copy (+ source
+   * cleanup) when the rename fails across filesystem boundaries (EXDEV) or due to
+   * permissions (EPERM) — e.g. parentCacheRoot configured on a different volume than
+   * the workspace. `parentCacheRoot` is documented as needing to be on the same volume
+   * for O(1) restore, but a misconfiguration shouldn't lose the cache entirely: this
+   * degrades to copy cost instead of falling through to "start fresh".
+   */
+  private static renameOrCopy(source: string, destination: string): void {
+    try {
+      fs.renameSync(source, destination);
+    } catch (error: any) {
+      if (error?.code !== 'EXDEV' && error?.code !== 'EPERM') {
+        throw error;
+      }
+      OrchestratorLogger.logWarning(
+        `[ChildWorkspace] rename failed (${error.code}) from ${source} to ${destination}; ` +
+          `falling back to copy. This is slower — consider configuring parentCacheRoot on ` +
+          `the same volume as the workspace.`,
+      );
+      fs.cpSync(source, destination, { recursive: true });
+      fs.rmSync(source, { recursive: true, force: true });
+    }
   }
 }

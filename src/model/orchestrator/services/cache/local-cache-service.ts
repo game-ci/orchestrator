@@ -220,8 +220,13 @@ export class LocalCacheService {
         return false;
       }
 
-      if (options.restoreMode && options.restoreMode !== 'tar') {
-        return LocalCacheService.restoreDirectoryCache(projectPath, cachePath, folder, options);
+      // move-directory is the default mode (O(1) rename); tar is opt-in for cases that
+      // need it (e.g. distributing cache entries via the rclone/S3 built-in container hooks).
+      if (!options.restoreMode || options.restoreMode !== 'tar') {
+        return LocalCacheService.restoreDirectoryCache(projectPath, cachePath, folder, {
+          ...options,
+          restoreMode: options.restoreMode ?? 'move-directory',
+        });
       }
 
       const files = fs.readdirSync(cachePath).filter((f) => f.endsWith('.tar'));
@@ -328,11 +333,15 @@ export class LocalCacheService {
       const cachePath = path.join(cacheRoot, cacheKey, folder);
       fs.mkdirSync(cachePath, { recursive: true });
 
-      if (options.saveMode && options.saveMode !== 'tar') {
+      // move-directory is the default mode (O(1) rename); tar is opt-in for cases that
+      // need it (e.g. distributing cache entries via the rclone/S3 built-in container hooks).
+      if (options.saveMode !== 'tar') {
+        const directorySaveMode: 'move-directory' | 'copy-directory' =
+          options.saveMode === 'copy-directory' ? 'copy-directory' : 'move-directory';
         LocalCacheService.saveDirectoryCache(
           folderPath,
           cachePath,
-          options.saveMode,
+          directorySaveMode,
           options.backgroundSave,
         );
 
@@ -392,7 +401,7 @@ export class LocalCacheService {
       if (options.restoreMode === 'copy-directory') {
         fs.cpSync(cachePath, dest, { recursive: true });
       } else {
-        fs.renameSync(cachePath, dest);
+        LocalCacheService.renameOrCopy(cachePath, dest);
       }
 
       if (
@@ -838,12 +847,36 @@ export class LocalCacheService {
     if (saveMode === 'copy-directory') {
       fs.cpSync(folderPath, cachePath, { recursive: true });
     } else {
-      fs.renameSync(folderPath, cachePath);
+      LocalCacheService.renameOrCopy(folderPath, cachePath);
     }
 
     OrchestratorLogger.log(
       `[LocalCache] ${path.basename(folderPath)} directory cache saved successfully`,
     );
+  }
+
+  /**
+   * Move a directory via atomic rename, falling back to a recursive copy (+ source
+   * cleanup) when the rename fails across filesystem boundaries (EXDEV) or due to
+   * permissions (EPERM) — e.g. cacheRoot configured on a different volume than the
+   * workspace. A cross-volume move-directory config would otherwise throw on every
+   * restore/save; this keeps the build working, at copy cost, instead.
+   */
+  private static renameOrCopy(source: string, destination: string): void {
+    try {
+      fs.renameSync(source, destination);
+    } catch (error: any) {
+      if (error?.code !== 'EXDEV' && error?.code !== 'EPERM') {
+        throw error;
+      }
+      OrchestratorLogger.logWarning(
+        `[LocalCache] move-directory rename failed (${error.code}) from ${source} to ` +
+          `${destination}; falling back to copy. This is slower — consider configuring ` +
+          `localCacheRoot on the same volume as the workspace.`,
+      );
+      fs.cpSync(source, destination, { recursive: true });
+      fs.rmSync(source, { recursive: true, force: true });
+    }
   }
 
   /**
