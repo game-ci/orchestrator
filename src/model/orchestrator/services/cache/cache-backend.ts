@@ -24,11 +24,11 @@ export interface CacheLocation {
 }
 
 /**
- * Per-subtree replication strategy — generalizes the classifier concept from the
- * now-removed canonical-overlay cache (hardlink/junction/copy/skip), which was a
- * reasonable per-subtree model even though canonical-overlay itself was removed
- * for other reasons (see #40). Not all backends will support all strategies —
- * `hardlink`/`junction` are inherently local-filesystem-only.
+ * Per-subtree replication strategy — lets a backend treat different parts of a
+ * cached tree differently (e.g. hardlink immutable package caches, copy files with
+ * absolute-path metadata that need per-runner repair, skip editor session state).
+ * Not all backends will support all strategies — `hardlink`/`junction` are
+ * inherently local-filesystem-only.
  */
 export type CacheReplicationStrategy = 'move' | 'copy' | 'hardlink' | 'junction' | 'skip';
 
@@ -44,8 +44,7 @@ export interface CacheBackend {
 
   /** Whether this backend can actually be used against the given location right now
    * (e.g. local backend checks the path exists/is writable; rclone backend checks
-   * the `rclone` binary is available). Mirrors `CanonicalCacheService.isCapable`'s
-   * role from the removed canonical-overlay code, generalized across backends. */
+   * the `rclone` binary is available). */
   isCapable(location: CacheLocation): Promise<boolean>;
 
   /** Publish `source` (a local directory) to the backend under `key`/`folder`. */
