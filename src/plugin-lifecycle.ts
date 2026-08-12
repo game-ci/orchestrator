@@ -272,7 +272,7 @@ const config = {
     return getInput('localCacheFallbackKeys');
   },
   get localCacheMode() {
-    const mode = getInput('localCacheMode') || 'tar';
+    const mode = getInput('localCacheMode') || 'move-directory';
     if (mode === 'canonical-overlay') {
       throw new Error(
         '[plugin-lifecycle] localCacheMode: canonical-overlay has been removed. ' +

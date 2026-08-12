@@ -487,8 +487,8 @@ inputs:
     description: 'Comma-separated explicit local cache fallback keys to try after the exact key.'
   localCacheMode:
     required: false
-    default: 'tar'
-    description: 'Local Library cache mode: tar, copy-directory, or move-directory. move-directory is intended for same-volume Windows self-hosted runners. NOTE: canonical-overlay has been removed (see game-ci/roadmap#11) — setting it now throws a clear error instead of running.'
+    default: 'move-directory'
+    description: 'Local Library cache mode: move-directory (default, O(1) rename, falls back to copy across filesystem volumes), copy-directory, or tar (opt-in — needed when distributing cache entries via the rclone/S3 built-in container hooks). NOTE: canonical-overlay has been removed (see game-ci/roadmap#11) — setting it now throws a clear error instead of running.'
   upmOfflineEnabled:
     required: false
     default: 'false'
