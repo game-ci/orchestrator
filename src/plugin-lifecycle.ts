@@ -285,10 +285,8 @@ const config = {
     const mode = explicitCacheMode || legacyLocalCacheMode || 'move-directory';
     if (mode === 'canonical-overlay') {
       throw new Error(
-        '[plugin-lifecycle] cacheMode: canonical-overlay has been removed. ' +
-          "Use 'move-directory' (recommended for retained runners/build farms) or 'tar' " +
-          '(recommended for remote/ephemeral caches, or combine with rclone/S3 built-in ' +
-          'container hooks — see the caching docs for details).',
+        "[plugin-lifecycle] cacheMode: 'canonical-overlay' is not a valid value. " +
+          "Use 'move-directory', 'copy-directory', or 'tar'.",
       );
     }
     return mode;
