@@ -85,6 +85,8 @@ function getNumber(name: string, defaultValue: number): number {
 // Lazy getters — values are read from env/inputs at access time,
 // so they pick up whatever the composite action or user has set.
 
+let hasWarnedDeprecatedCacheMode = false;
+
 const config = {
   // Provider
   get providerStrategy() {
@@ -274,7 +276,8 @@ const config = {
   get cacheMode() {
     const explicitCacheMode = getInput('cacheMode');
     const legacyLocalCacheMode = getInput('localCacheMode');
-    if (!explicitCacheMode && legacyLocalCacheMode) {
+    if (!explicitCacheMode && legacyLocalCacheMode && !hasWarnedDeprecatedCacheMode) {
+      hasWarnedDeprecatedCacheMode = true;
       core.warning(
         "[plugin-lifecycle] Input 'localCacheMode' is deprecated — use 'cacheMode' instead. " +
           "'local' no longer accurately describes this input now that distributed rclone/S3 " +
