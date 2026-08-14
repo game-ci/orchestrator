@@ -6,8 +6,8 @@
 > [`plugins/orchestrator/`](https://github.com/game-ci/cli/tree/main/plugins/orchestrator) —
 > brought in via `git subtree` with full commit history preserved, not a
 > squashed copy. It keeps its own build, its own test suite, and its own
-> package manager (yarn, pinned via `corepack`); nothing about *how* it works
-> has changed, only *where* it lives.
+> package manager (yarn, pinned via `corepack`); nothing about _how_ it works
+> has changed, only _where_ it lives.
 >
 > This move consolidates `orchestrator`, `cli`, and Unity's engine-core logic
 > into one repository so a single `bun install` and one CI run cover all
