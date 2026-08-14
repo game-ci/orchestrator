@@ -1,5 +1,24 @@
 # @game-ci/orchestrator
 
+> [!IMPORTANT]
+> **This repository is archived.** `@game-ci/orchestrator` has moved in-repo to
+> [`game-ci/cli`](https://github.com/game-ci/cli), under
+> [`plugins/orchestrator/`](https://github.com/game-ci/cli/tree/main/plugins/orchestrator) —
+> brought in via `git subtree` with full commit history preserved, not a
+> squashed copy. It keeps its own build, its own test suite, and its own
+> package manager (yarn, pinned via `corepack`); nothing about *how* it works
+> has changed, only *where* it lives.
+>
+> This move consolidates `orchestrator`, `cli`, and Unity's engine-core logic
+> into one repository so a single `bun install` and one CI run cover all
+> three, instead of three separate release cadences and dependency graphs
+> that could silently drift apart. See
+> [game-ci/cli#78](https://github.com/game-ci/cli/pull/78) for the full
+> rationale and what moved.
+>
+> Please open issues and PRs against `game-ci/cli` going forward — this repo
+> is read-only and will not receive further updates.
+
 Workflow orchestration engine for [Game CI](https://game.ci). Takes whatever machines you give it and provides the flexibility, control, and tools to manage your workloads across it. Builds and testing are first-class, but it can handle any resource-intensive workflow your game or application requires. Works with any infrastructure, any game engine, and any CI system.
 
 Massive time savings are possible -especially for large projects -through engine-aware caching, incremental sync, and retained workspaces. Tools that don't work effortlessly together out of the box (S3, Docker, Kubernetes, Git LFS, rclone, cloud providers) come pre-integrated so you don't have to glue them together yourself.
